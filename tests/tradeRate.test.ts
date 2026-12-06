@@ -103,14 +103,16 @@ describe('civ1-trade-rate', (): void => {
     ]);
   });
 
-  it('splits trade by rate, rounding each share up in rate order, less corruption, so the last rate gets what is left', (): void => {
+  // v474.05 (`CITYMGT.C` ~863-866, civ-clone/web-renderer#1617): `(trade × rate + 5) / 10` for the luxuries and the tax,
+  //  and the rest to research.
+  it('splits trade by rate, less corruption, rounding the luxuries and the tax to the nearest, so research gets what is left', (): void => {
     const { player, ruleRegistry } = setUp(Luxuries, Research, Tax),
       yields = [new Trade(4), new Trade(3), new Corruption(2)];
 
     expect(split(ruleRegistry, cityOf(player), yields)).to.deep.equal([
       ['Luxuries', 0, 'Luxuries'],
-      ['Research', 3, 'Research'],
-      ['Gold', 2, 'Tax'],
+      ['Research', 2, 'Research'],
+      ['Gold', 3, 'Tax'],
     ]);
   });
 
@@ -132,11 +134,18 @@ describe('civ1-trade-rate', (): void => {
         ([, value]) => value
       )
     ).to.deep.equal([3, 3, 4]);
+    // 3.3 and 4.4 to the nearest, and the 4 left.
     expect(
       split(ruleRegistry, cityOf(player), [new Trade(11)]).map(
         ([, value]) => value
       )
-    ).to.deep.equal([4, 4, 3]);
+    ).to.deep.equal([3, 4, 4]);
+    // 3.9 and 5.2 to the nearest, and the 4 left.
+    expect(
+      split(ruleRegistry, cityOf(player), [new Trade(13)]).map(
+        ([, value]) => value
+      )
+    ).to.deep.equal([4, 4, 5]);
   });
 
   it('splits no trade when the trade is negative', (): void => {
