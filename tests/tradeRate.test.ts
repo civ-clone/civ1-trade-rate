@@ -146,6 +146,19 @@ describe('civ1-trade-rate', (): void => {
         ([, value]) => value
       )
     ).to.deep.equal([4, 4, 5]);
+
+    // Each half of 1 rounds up to 1: Luxuries take it, and Tax is held to the none left.
+    playerTradeRatesRegistry.getByPlayer(player).setAll([
+      [Luxuries, 50],
+      [Research, 0],
+      [Tax, 50],
+    ]);
+
+    expect(
+      split(ruleRegistry, cityOf(player), [new Trade(1)]).map(
+        ([, value]) => value
+      )
+    ).to.deep.equal([1, 0, 0]);
   });
 
   it('splits no trade when the trade is negative', (): void => {
